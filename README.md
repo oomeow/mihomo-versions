@@ -75,7 +75,7 @@ cargo run --bin mihomo-versions-sync -- --config sync-config/sync-all.json
 }
 ```
 
-批量模式会继续执行剩余 job；repo 无效、分类器加载失败或同步失败都会记录为失败，任意 job 失败时进程最终以非零状态退出。`--compact` 和 `--emit-gz` 会应用于所有 job。
+批量模式会继续执行剩余 job；repo 无效、分类器加载失败或同步失败都会在 stderr 输出失败仓库及错误原因，任意 job 失败时进程最终以非零状态退出。`--compact` 和 `--emit-gz` 会应用于所有 job。
 
 ### 自定义分类器
 

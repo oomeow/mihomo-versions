@@ -104,7 +104,7 @@ async fn batch_sync_runs_remaining_jobs_and_reports_failures() {
         .args(["--config", "sync-config.json", "--api-base", &server.uri()])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("MetaCubeX/mihomo"))
+        .stderr(predicate::str::contains("failed to sync MetaCubeX/mihomo"))
         .stderr(predicate::str::contains("job(s) failed"));
 
     assert!(b_out.is_file(), "the healthy job must still complete");
@@ -144,7 +144,7 @@ async fn batch_sync_classifier_load_failure_does_not_abort_batch() {
         .args(["--config", "sync-config.json", "--api-base", &server.uri()])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("MetaCubeX/mihomo"))
+        .stderr(predicate::str::contains("failed to sync MetaCubeX/mihomo"))
         .stderr(predicate::str::contains("classifier"))
         .stderr(predicate::str::contains("job(s) failed"));
 

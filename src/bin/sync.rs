@@ -183,7 +183,7 @@ fn client_with_token(cli_token: Option<&str>) -> Result<HttpClient, Error> {
 
 /// Batch mode: syncs every job in the config, running all of them even when
 /// individual jobs fail (invalid repo, classifier load failure, or sync
-/// failure), and exiting non-zero if any failed.
+/// failure), reporting each failure and exiting non-zero if any failed.
 async fn run_batch(cli: &Cli, config_path: &Path) -> Result<(), Error> {
     let config_path = resolve_project_path(config_path);
     let text = tokio::fs::read_to_string(&config_path).await?;
@@ -244,7 +244,7 @@ async fn run_batch(cli: &Cli, config_path: &Path) -> Result<(), Error> {
         return Ok(());
     }
     for (repo, e) in &failed {
-        eprintln!("{repo}: {e}");
+        eprintln!("failed to sync {repo}: {e}");
     }
     Err(Error::InvalidSchema(format!("{} job(s) failed", failed.len())))
 }

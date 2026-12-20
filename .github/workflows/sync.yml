@@ -81,14 +81,21 @@ jobs:
         # download artifact. Nothing here touches git.
         env:
           MIHOMO_VERSION_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Batch mode runs every job, reports failed repositories and their
+        # errors on stderr, and exits non-zero if any repo failed. The publish
+        # step still runs below so indexes from the healthy repos are pushed;
+        # the workflow remains failed to surface the sync error.
         run: ./mihomo-versions-sync --config sync-config/sync-all.json --compact --emit-gz
 
       - name: Publish changed indexes
-        # Uploads plain JSON + gzip pairs for every index that changed since
-        # the last publish; unchanged indexes are skipped so the release is
-        # not churned. Indexes live only as assets of the single "index"
-        # release (clobbered "latest"), never in git, so main does not move
-        # when release data changes.
+        # Runs even when the sync step failed, so successfully updated indexes
+        # are still published while the job stays failed. Uploads plain JSON +
+        # gzip pairs for every index that changed since the last publish;
+        # unchanged indexes are skipped so the release is not churned. Indexes
+        # live only as assets of the single "index" release (clobbered
+        # "latest"), never in git, so main does not move when release data
+        # changes.
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
