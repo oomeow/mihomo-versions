@@ -22,4 +22,5 @@
 .opencode/
 .trellis/
 AGENTS.md
+!classifier/AGENTS.md
 CLAUDE.md

@@ -1,15 +1,12 @@
-# classify 目录说明
+# classifier
 
-该目录存放 `mihomo-versions-sync` 的 **资产分类规则**(`ClassifierConfig`)。
+`mihomo-versions-sync` 的资产分类规则（`ClassifierConfig`）。资产名到平台/格式的映射完全由本目录 JSON 驱动，代码不内置任何仓库的命名规则。
 
-## 为什么需要分类规则
-
-不同 GitHub 仓库对 binary 资产有不同的命名方式(前缀、平台标识、变体后缀等)。
-`mihomo-versions-sync` 不把任何仓库的命名规则硬编码进代码,而是由 JSON 配置驱动:
-
-- **`mihomo.json`** — MetaCubeX/mihomo 的默认规则,编译期嵌入 sync 二进制(`mihomo_config()`),
-  开箱即用;
-- **其他仓库** — 复制 `mihomo.json` 并按其命名修改,通过 `--classifier <path>` 传入。
+| 文件 | 说明 |
+|------|------|
+| `mihomo.json` | `MetaCubeX/mihomo` 默认规则，编译期嵌入 sync 二进制，开箱即用 |
+| `meow-rs.json` / `clash-rs.json` | 对应仓库的规则，通过 `--classifier` 加载 |
+| `AGENTS.md` | 供 agent 生成新仓库规则的指南 |
 
 ## 配置格式
 
@@ -23,40 +20,43 @@
 }
 ```
 
-| 字段 | 含义 |
+| 字段 | 说明 |
 |------|------|
-| `keep_extensions` | **保留的文件扩展名列表**,按 asset 名**最后一段扩展名**匹配(如 `gz` / `zip`);**空数组 `[]` = 接受所有类型**(含无扩展名的直接可执行文件)。复合归档按末段匹配:`.tar.gz` 的末段是 `gz`,配置 `"gz"` 即可保留,写入索引的 `format` 为 `tar.gz`。旧字段名 `keep_formats` 仍被接受(向后兼容) |
-| `exclude_names` | 按精确名跳过的资产(如辅助文件) |
-| `platforms[]` | 平台规则,按顺序匹配:`patterns` 中任一子串出现在资产名中 → 归为该 `name`(写入索引的 platform 标识) |
+| `keep_extensions` | 保留的扩展名，按资产名最后一段精确匹配（`.tar.gz` 的末段是 `gz`）；`[]` 表示不过滤（含无扩展名的可执行文件）。缺省为 `["gz", "zip", "zst"]`；旧名 `keep_formats` 仍兼容 |
+| `exclude_names` | 按精确资产名跳过，不支持通配符或正则 |
+| `platforms[]` | 按顺序匹配：`patterns` 中任一子串出现在资产名中即归为该 `name`；区分大小写，首个匹配生效 |
 
-索引中 `format` 的取值:`gz`/`zip`/`tar.gz`/`zst` 表示下载后需解压(`tar.gz` 为 gunzip 后解出 tar 内的二进制,`zst` 为 zstd 解压),其余一律为 `raw`
-(直接复制,如无扩展名的可执行文件或 `deb` 等非归档文件)。`keep_extensions` 按末段扩展名筛选,与 `format` 不必一一对应。
+`format` 由资产名自动推导，无需配置：`.tar.gz` → `tar.gz`；`gz`/`zip`/`zst` → 同名；其余 → `raw`。未列入上述格式的归档（如 `xz`、`bz2`、`7z`）会被记为 `raw`，应在 `keep_extensions` 中排除。
 
-> **平台名必须受限于 `Platform` 枚举**:`platforms[].name` 只能是客户端可解析的
-> 十个值之一 —— `darwin-x86_64`、`darwin-aarch64`、`windows-x86_64`、
-> `windows-aarch64`、`windows-x86`、`windows-arm`、`linux-x86_64`、
-> `linux-aarch64`、`linux-x86`、`linux-arm`。sync 加载配置时(`--classifier`)
-> 会做 `validate()` 校验,枚举外的名字会直接报错;可配置的是 `patterns`(如何
-> 把该仓库的命名映射到这些平台),而不是平台本身。
+### 平台名
 
-### 分类流程
+`platforms[].name` 只能是客户端支持的 10 个规范值，加载配置时会做 `validate()` 校验：
 
-1. 名称在 `exclude_names` 中 → 跳过;
-2. 末段扩展名不在 `keep_extensions` 中(空 `keep_extensions` 不过滤)→ 跳过;
-3. 匹配首个 `platforms[].patterns` 子串 → 得到 platform。
+`darwin-x86_64`、`darwin-aarch64`、`windows-x86_64`、`windows-aarch64`、`windows-x86`、`windows-arm`、`linux-x86_64`、`linux-aarch64`、`linux-x86`、`linux-arm`
 
-## 为其他仓库派生规则
+## 匹配流程
+
+1. 资产名在 `exclude_names` 中 → 跳过。
+2. `keep_extensions` 非空且末段扩展名不在其中 → 跳过。
+3. 从上到下匹配 `platforms[].patterns`，命中首个规则 → 得到 `platform`。
+
+未命中任何平台规则的资产（如辅助文件、不支持的平台）会自动跳过。
+
+## 新增仓库规则
+
+以现有 `classifier/*.json` 为模板复制为 `classifier/<repo>.json`：
+
+1. 根据目标仓库的资产命名调整 `patterns`、`keep_extensions`、`exclude_names`。
+2. 保留全部 10 个平台规则及常见别名（即使该仓库当前未发布某个平台），避免后续新增构建产物无法识别。
+3. 每个 pattern 同时包含 OS 与架构 token，不要写裸 `arm64` / `x86`；顺序上把 `x86_64`/`aarch64`（以及 `amd64`/`arm64`/`x64`）规则放在 `x86`/`arm` 短词规则之前，防止跨平台误匹配。
+4. 校验规则：
 
 ```bash
-cp classifier/mihomo.json classifier/<repo>.json
-# 编辑:按该仓库的资产命名修改 platforms[].patterns、keep_extensions、exclude_names
-#       (platforms[].name 必须仍为 Platform 枚举的六个值之一)
-./target/release/mihomo-versions-sync \
+cargo run --bin mihomo-versions-sync -- \
   --repo <owner>/<repo> \
   --classifier classifier/<repo>.json \
-  --out mihomo-releases.json
+  --out index/<repo>-releases.json \
+  --max-versions 1
 ```
 
-> 提示:`patterns` 子串不需要覆盖完整命名规则,只要在该仓库的资产名中稳定出现即可。
-> 例如 mihomo 老版本用 `Clash.Meta-` 前缀、新版本用 `mihomo-`,平台 token `darwin-arm64`
-> 两种写法下都存在,因此只靠平台子串即可归类。
+完整生成步骤与自检清单见 [`AGENTS.md`](AGENTS.md)。
