@@ -13,7 +13,7 @@ sync-meow-rs:
     cargo run --bin mihomo-versions-sync -- --out meow-rs-releases.json --repo madeye/meow-rs --classifier ./classifier/meow-rs.json --token $TOKEN
 
 sync-clash-rs:
-    cargo run --bin mihomo-versions-sync -- --out clash-rs-releases.json --repo Watfaq/clash-rs --classifier ./classifier/clash-rs.json --token $TOKEN
+    cargo run --bin mihomo-versions-sync -- --out clash-rs-releases.json --repo oxi-proxy/clash-rs --classifier ./classifier/clash-rs.json --token $TOKEN
 
 sync-all:
     cargo run --bin mihomo-versions-sync -- --config sync-config/sync-all.json --token $TOKEN --compact --gz

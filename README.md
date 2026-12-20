@@ -66,7 +66,7 @@ cargo run --bin mihomo-versions-sync -- --config sync-config/sync-all.json
       "classifier": "classifier/meow-rs.json"
     },
     {
-      "repo": "Watfaq/clash-rs",
+      "repo": "oxi-proxy/clash-rs",
       "out": "index/clash-rs-releases.json",
       "classifier": "classifier/clash-rs.json",
       "max_versions": 10
